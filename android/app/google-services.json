@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "35969911999",
+    "project_id": "readme-app-69a06",
+    "storage_bucket": "readme-app-69a06.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:35969911999:android:90823449af096ef3230a0a",
+        "android_client_info": {
+          "package_name": "com.readme.readme_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUqMnT3sQbTJAXRFi9G3vq4cipEaJJjvo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

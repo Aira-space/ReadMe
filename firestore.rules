@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// ReadMe - Cloud Firestore Security Rules
+//
+// Principle of least privilege: a signed-in user can only read and write
+// documents under users/{their own uid}. Nobody can read another user's
+// library, and unauthenticated requests are rejected.
+//
+// Publish these in Firebase Console -> Firestore Database -> Rules,
+// or with:  firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+ 
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validBook() {
+      let d = request.resource.data;
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 200
+          && d.author is string && d.author.size() > 0 && d.author.size() <= 150
+          && d.isbn is string && d.isbn.size() <= 13 
+          && d.status in ['unread', 'reading', 'completed']
+          && d.totalPages is int && d.totalPages >= 0
+          && d.currentPage is int && d.currentPage >= 0
+          && d.rating is int && d.rating >= 0 && d.rating <= 5
+          && d.userId == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+                            && request.resource.data.username is string
+                            && request.resource.data.username.size() <= 40;
+
+      match /books/{bookId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validBook();
+        // Rating-only updates do not resend the whole document.
+        allow update: if isOwner(uid)
+                      && (validBook()
+                          || request.resource.data.diff(resource.data)
+                               .affectedKeys().hasOnly(['rating']));
+      }
+
+      match /readingRecords/{recordId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+                      && request.resource.data.userId == request.auth.uid;
+        allow update: if false; // records are an append-only history
+      }
+
+      match /goals/{goalId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+                              && request.resource.data.targetBooks is int
+                              && request.resource.data.targetBooks > 0;
+      }
+    }
+
+    // Book cover photos (one per book), stored as compressed bytes.
+    match /users/{uid}/covers/{bookId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+                            && request.resource.data.data is bytes
+                            && request.resource.data.data.size() < 1000000;
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
